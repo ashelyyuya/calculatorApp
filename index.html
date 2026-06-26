@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>報價計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f2ee; --surface: #fffdf9; --surface2: #f0ede8;
+    --border: #ddd9d1; --border2: #e8e4de;
+    --text: #1a1714; --text2: #6b6460; --text3: #a09890;
+    --accent: #c8a882; --danger: #d44; --success: #4a9470;
+    --mono: 'DM Mono', monospace; --sans: 'Noto Sans TC', sans-serif;
+    --radius: 10px; --shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+  html { background: var(--bg); width: 100%; overflow-x: hidden; }
+  * { -webkit-text-size-adjust: 100%; touch-action: pan-y; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; justify-content: center; overflow-x: hidden; width: 100%;
+    padding: 32px 16px 64px;
+  }
+  .wrap { width: 100%; max-width: 560px; }
+  .header { text-align: center; margin-bottom: 32px; padding-top: 8px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: .04em; }
+  .header p { font-size: 12px; color: var(--text3); margin-top: 4px; letter-spacing: .05em; }
+  .section { margin-bottom: 20px; }
+  .section-label {
+    font-size: 11px; color: var(--text3); letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 8px; font-weight: 500;
+  }
+  /* Base */
+  .base-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 14px 18px;
+    display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow);
+  }
+  .base-card label { font-size: 14px; color: var(--text2); white-space: nowrap; font-weight: 500; }
+  .base-card input {
+    flex: 1; border: none; background: transparent;
+    font-size: 22px; font-weight: 700; color: var(--text);
+    outline: none; text-align: right; font-family: var(--mono); min-width: 0;
+  }
+  .base-card .unit { font-size: 13px; color: var(--text3); }
+  /* Table */
+  .table-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+  }
+  .col-headers {
+    display: grid; grid-template-columns: 1fr 90px 72px 40px;
+    padding: 8px 16px; border-bottom: 1px solid var(--border2); background: var(--surface2);
+  }
+  .col-headers span { font-size: 11px; color: var(--text3); letter-spacing: .04em; }
+  .col-headers span:nth-child(2) { text-align: right; }
+  .col-headers span:nth-child(3) { text-align: center; }
+  .item-row {
+    display: grid; grid-template-columns: 1fr 90px 72px 40px;
+    align-items: center; border-bottom: 1px solid var(--border2);
+    padding: 0 16px; min-height: 50px; transition: background .1s;
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-row:hover { background: #fdfbf8; }
+  .item-row input {
+    border: none; background: transparent; color: var(--text);
+    outline: none; font-size: 14px; font-family: var(--sans);
+    height: 50px; width: 100%;
+  }
+  .item-row input[type=number] { text-align: right; font-family: var(--mono); }
+  .item-row input::placeholder { color: var(--text3); }
+  .name-in { font-weight: 500; }
+  .qty-cell { display: flex; justify-content: center; }
+  .qty-cell input { text-align: center; padding: 0; }
+  .del-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 7px;
+    border: 1px solid var(--border); background: transparent;
+    cursor: pointer; color: var(--text3); font-size: 15px;
+    transition: all .15s; margin-left: 6px; flex-shrink: 0;
+  }
+  .del-btn:hover { background: #fff0f0; color: var(--danger); border-color: #ffcccc; }
+  /* Add */
+  .add-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px; border-radius: var(--radius);
+    border: 1.5px dashed var(--border); background: transparent;
+    cursor: pointer; color: var(--text2); font-size: 13px;
+    font-family: var(--sans); width: 100%; transition: all .15s; margin-top: 10px;
+  }
+  .add-btn:hover { background: var(--surface); border-color: var(--accent); color: var(--text); }
+  /* Receipt */
+  .receipt-card {
+    background: var(--surface2); border-radius: var(--radius);
+    padding: 16px 18px; border: 1px solid var(--border2);
+  }
+  .r-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: var(--text2); padding: 3px 0; font-family: var(--mono);
+  }
+  .r-row.base { padding-bottom: 10px; }
+  .r-divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+  .r-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 6px; }
+  .r-total .lbl { font-size: 15px; font-weight: 700; color: var(--text); font-family: var(--sans); }
+  .r-total .amt { font-size: 32px; font-weight: 700; color: var(--text); font-family: var(--mono); }
+  .r-empty { font-size: 12px; color: var(--text3); text-align: center; padding: 6px 0; }
+  /* Copy */
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  .copy-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-size: 14px; font-family: var(--sans);
+    font-weight: 500; color: var(--text); flex: 1;
+    transition: all .15s; box-shadow: var(--shadow);
+  }
+  .copy-btn:hover { background: var(--surface2); border-color: var(--accent); }
+  .copy-btn.ok { color: var(--success); border-color: var(--success); background: #f0faf5; }
+  .saved-bar {
+    text-align: right; font-size: 11px; color: transparent;
+    margin-top: 6px; height: 18px; transition: color .3s;
+  }
+  .saved-bar.show { color: var(--success); }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { opacity: .3; }
+  @media(max-width:420px){
+    .col-headers, .item-row { grid-template-columns: 1fr 76px 62px 38px; }
+    .r-total .amt { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>美甲報價計算機</h1>
+    <p>設定基本價與加購項目，自動計算明細</p>
+  </div>
+
+  <div class="section">
+    <div class="section-label">基本價</div>
+    <div class="base-card">
+      <label for="basePrice">基本價</label>
+      <input type="number" id="basePrice" value="1000" min="0" step="50">
+      <span class="unit">元</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">加購項目</div>
+    <div class="table-card">
+      <div class="col-headers">
+        <span>項目名稱</span><span>單價（元）</span><span>數量（指）</span><span></span>
+      </div>
+      <div id="itemsList"></div>
+    </div>
+    <button class="add-btn" id="addBtn">＋ 新增項目</button>
+  </div>
+
+  <div class="section">
+    <div class="section-label">計算明細</div>
+    <div class="receipt-card" id="receipt"></div>
+    <div class="btn-row">
+      <button class="copy-btn" id="copyBtn"><span id="copyLabel">複製明細</span></button>
+    </div>
+    <div class="saved-bar" id="savedMsg">✓ 已自動儲存</div>
+  </div>
+</div>
+
+<script>
+const KEY = 'nail-calc-v3';
+let items = [], nextId = 1, saveTimer;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      document.getElementById('basePrice').value = d.basePrice ?? 1000;
+      items = d.items ?? defaults();
+      nextId = Math.max(0, ...items.map(i => i.id)) + 1;
+    } else { items = defaults(); }
+  } catch { items = defaults(); }
+  renderList();
+  renderReceipt();
+}
+
+function defaults() {
+  return [
+    { id:1, name:'貓眼', price:30, qty:4 },
+    { id:2, name:'鏡面', price:40, qty:2 },
+    { id:3, name:'法式', price:50, qty:2 },
+    { id:4, name:'手繪', price:80, qty:2 },
+  ];
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      basePrice: parseFloat(document.getElementById('basePrice').value) || 0,
+      items
+    }));
+    const el = document.getElementById('savedMsg');
+    el.classList.add('show');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  } catch {}
+}
+
+function getBase() { return parseFloat(document.getElementById('basePrice').value) || 0; }
+function calcTotal() {
+  return items.filter(i => i.qty > 0).reduce((s, i) => s + i.price * i.qty, getBase());
+}
+
+// 只更新明細區，不碰 input 欄位 → 避免焦點遺失
+function renderReceipt() {
+  const base = getBase();
+  const active = items.filter(i => i.qty > 0);
+  const total = calcTotal();
+  const rows = active.map(i =>
+    `<div class="r-row"><span>+　${i.name || '（未命名）'}　${i.price}×${i.qty}</span><span>${i.price * i.qty}</span></div>`
+  ).join('');
+  document.getElementById('receipt').innerHTML = `
+    <div class="r-row base"><span>基本價</span><span>${base}</span></div>
+    ${rows}
+    ${active.length === 0 ? '<div class="r-empty">尚無加購項目（數量大於 0 才顯示）</div>' : ''}
+    <hr class="r-divider">
+    <div class="r-total"><span class="lbl">合計</span><span class="amt">$${total.toLocaleString()}</span></div>`;
+}
+
+// 只在新增/刪除時重建 item 列表
+function renderList() {
+  const list = document.getElementById('itemsList');
+  list.innerHTML = items.map(it => `
+    <div class="item-row" data-id="${it.id}">
+      <input class="name-in" type="text" placeholder="項目名稱"
+        value="${it.name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
+      <input class="price-in" type="number" placeholder="0" min="0"
+        value="${it.price || ''}">
+      <div class="qty-cell">
+        <input class="qty-in" type="number" placeholder="0" min="0"
+          value="${it.qty || ''}">
+      </div>
+      <button class="del-btn" title="刪除">✕</button>
+    </div>`).join('');
+
+  list.querySelectorAll('.item-row').forEach(row => {
+    const id = parseInt(row.dataset.id);
+    row.querySelector('.name-in').addEventListener('input', function() {
+      const it = items.find(i => i.id === id);
+      if (it) { it.name = this.value; renderReceipt(); saveData(); }
+    });
+    row.querySelector('.price-in').addEventListener('input', function() {
+      const it = items.find(i => i.id === id);
+      if (it) { it.price = parseFloat(this.value) || 0; renderReceipt(); saveData(); }
+    });
+    row.querySelector('.qty-in').addEventListener('input', function() {
+      const it = items.find(i => i.id === id);
+      if (it) { it.qty = parseInt(this.value) || 0; renderReceipt(); saveData(); }
+    });
+    row.querySelector('.del-btn').addEventListener('click', () => {
+      items = items.filter(i => i.id !== id);
+      renderList(); renderReceipt(); saveData();
+    });
+  });
+}
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  items.push({ id: nextId++, name: '', price: 0, qty: 0 });
+  renderList(); renderReceipt(); saveData();
+  setTimeout(() => {
+    const ns = document.querySelectorAll('.name-in');
+    if (ns.length) ns[ns.length - 1].focus();
+  }, 50);
+});
+
+document.getElementById('basePrice').addEventListener('input', () => {
+  renderReceipt(); saveData();
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const active = items.filter(i => i.qty > 0);
+  let txt = `基本價 ${getBase()}\n`;
+  active.forEach(i => { txt += `+　${i.name || '未命名'}　${i.price}×${i.qty}\n`; });
+  txt += `= ${calcTotal()}`;
+  const btn = document.getElementById('copyBtn');
+  const lbl = document.getElementById('copyLabel');
+  const done = () => {
+    btn.classList.add('ok'); lbl.textContent = '已複製！';
+    setTimeout(() => { btn.classList.remove('ok'); lbl.textContent = '複製明細'; }, 2000);
+  };
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => {
+      const ta = Object.assign(document.createElement('textarea'), { value: txt });
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta); done();
+    });
+  } else {
+    const ta = Object.assign(document.createElement('textarea'), { value: txt });
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); done();
+  }
+});
+
+loadData();
+
+// 禁止雙指縮放
+document.addEventListener("touchmove", function(e) {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+document.addEventListener("gesturestart", function(e) { e.preventDefault(); });
+</script>
+</body>
+</html>
